@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import {
   UiAlert,
   UiBadge,
+  UiBanner,
   UiButton,
   UiCheckbox,
   UiContainer,
@@ -13,6 +14,7 @@ import {
   UiInline,
   UiInput,
   UiModal,
+  UiNotificationPrefs,
   UiQueryBuilder,
   UiSelect,
   UiSpinner,
@@ -35,6 +37,15 @@ const showModal = ref(false)
 const showDrawer = ref(false)
 const showPanel = ref(false)
 const panelSelectedKeys = ref<string[]>([])
+const showBanner = ref(true)
+
+type NotificationPrefs = {
+  inApp: boolean
+  email: boolean
+  sms: boolean
+  webhook: boolean
+  frequency: string
+}
 
 type QueryCondition = {
   field: string
@@ -151,6 +162,14 @@ const activeFilterId = ref('f-1')
 const queryConditions = ref<QueryCondition[]>([
   { field: 'status', op: '!=', value: '运行中' },
 ])
+
+const notificationPrefs = ref<NotificationPrefs>({
+  inApp: true,
+  email: true,
+  sms: false,
+  webhook: false,
+  frequency: 'realtime',
+})
 
 const applySavedFilter = (id: string) => {
   const selected = savedFilters.value.find((item) => item.id === id)
@@ -340,6 +359,35 @@ const serviceOptions = [
         <UiEmpty>
           <UiButton variant="secondary">创建第一个资源</UiButton>
         </UiEmpty>
+      </section>
+
+      <UiDivider />
+
+      <section class="page-section">
+        <UiInline :gap="16" align="center" justify="space-between" wrap>
+          <div>
+            <h2>通知系统</h2>
+            <p>全局 Banner 用于系统级提醒，订阅设置用于控制推送渠道。</p>
+          </div>
+          <UiButton variant="secondary" @click="showBanner = !showBanner">
+            {{ showBanner ? '隐藏' : '显示' }} Banner
+          </UiButton>
+        </UiInline>
+        <UiStack :gap="16">
+          <UiBanner
+            v-if="showBanner"
+            tone="warning"
+            title="维护通知"
+            description="华北-1 区域今晚 22:00-23:00 进行升级维护。"
+            dismissible
+            @dismiss="showBanner = false"
+          >
+            <template #actions>
+              <UiButton variant="ghost">查看详情</UiButton>
+            </template>
+          </UiBanner>
+          <UiNotificationPrefs v-model="notificationPrefs" />
+        </UiStack>
       </section>
 
       <UiDivider />
