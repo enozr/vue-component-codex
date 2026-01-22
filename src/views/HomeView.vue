@@ -1,9 +1,193 @@
 <script setup lang="ts">
-import TheWelcome from '../components/TheWelcome.vue'
+import { ref } from 'vue'
+import {
+  UiAlert,
+  UiBadge,
+  UiButton,
+  UiCheckbox,
+  UiContainer,
+  UiDivider,
+  UiEmpty,
+  UiInline,
+  UiInput,
+  UiModal,
+  UiSelect,
+  UiSpinner,
+  UiStack,
+  UiSwitch,
+  UiTable,
+  UiTextarea,
+  UiToastStack,
+  UiUpload,
+  UiAvatar,
+} from '@/components/ui'
+
+const name = ref('')
+const service = ref('')
+const agreed = ref(false)
+const isPublic = ref(true)
+const description = ref('')
+const showModal = ref(false)
+
+const toasts = ref([
+  { id: '1', title: '已连接', message: '控制台已连接到演示集群。', tone: 'success' as const },
+])
+
+const addToast = () => {
+  const id = Math.random().toString(36).slice(2, 9)
+  toasts.value = [
+    ...toasts.value,
+    { id, title: '已保存', message: '配置已提交到队列。', tone: 'info' as const },
+  ]
+}
+
+const dismissToast = (id: string) => {
+  toasts.value = toasts.value.filter((item) => item.id !== id)
+}
+
+const columns = [
+  { key: 'name', title: '资源名称' },
+  { key: 'status', title: '状态' },
+  { key: 'region', title: '区域' },
+  { key: 'cpu', title: 'CPU' },
+]
+
+const rows = [
+  { name: 'api-gateway-01', status: '运行中', region: '华北-1', cpu: '42%' },
+  { name: 'worker-03', status: '扩容中', region: '华东-2', cpu: '65%' },
+]
+
+const serviceOptions = [
+  { label: '网关服务', value: 'gateway' },
+  { label: '订单服务', value: 'orders' },
+  { label: '监控服务', value: 'observability' },
+]
 </script>
 
 <template>
-  <main>
-    <TheWelcome />
-  </main>
+  <UiToastStack :items="toasts" @dismiss="dismissToast" />
+  <UiContainer size="lg">
+    <UiStack :gap="32">
+      <section class="page-hero">
+        <UiInline :gap="16" align="center">
+          <UiAvatar name="Cloud Ops" size="lg" />
+          <div>
+            <h1>云平台基础组件库</h1>
+            <p>按 MVP 优先级实现的核心组件，服务资源管理与可观测场景。</p>
+          </div>
+        </UiInline>
+      </section>
+
+      <section class="page-section">
+        <h2>按钮与状态</h2>
+        <UiInline :gap="12" wrap>
+          <UiButton>创建资源</UiButton>
+          <UiButton variant="secondary">批量操作</UiButton>
+          <UiButton variant="ghost">更多</UiButton>
+          <UiButton variant="danger">删除</UiButton>
+          <UiButton :loading="true">提交中</UiButton>
+        </UiInline>
+      </section>
+
+      <UiDivider />
+
+      <section class="page-section">
+        <h2>表单控件</h2>
+        <UiStack :gap="16">
+          <UiInput v-model="name" label="实例名称" placeholder="输入资源名称" hint="仅支持字母、数字与短横线" />
+          <UiSelect v-model="service" label="所属服务" placeholder="请选择" :options="serviceOptions" />
+          <UiTextarea v-model="description" label="描述" placeholder="补充说明" />
+          <UiInline :gap="16" wrap>
+            <UiCheckbox v-model="agreed" label="允许自动扩容" />
+            <UiSwitch v-model="isPublic" label="公网可访问" />
+          </UiInline>
+          <UiUpload label="上传配置" hint="支持 .json/.yaml" />
+        </UiStack>
+      </section>
+
+      <UiDivider />
+
+      <section class="page-section">
+        <UiInline :gap="16" align="center" justify="space-between" wrap>
+          <div>
+            <h2>资源列表</h2>
+            <p>以表格方式展示资源状态与基础指标。</p>
+          </div>
+          <UiInline :gap="10">
+            <UiButton variant="secondary" @click="addToast">保存筛选</UiButton>
+            <UiButton @click="showModal = true">新建实例</UiButton>
+          </UiInline>
+        </UiInline>
+        <UiTable :columns="columns" :rows="rows">
+          <template #cell-status="{ row }">
+            <UiBadge :tone="row.status === '运行中' ? 'success' : 'warning'">
+              {{ row.status }}
+            </UiBadge>
+          </template>
+        </UiTable>
+      </section>
+
+      <UiDivider />
+
+      <section class="page-section">
+        <h2>反馈与空状态</h2>
+        <UiInline :gap="16" wrap>
+          <UiAlert tone="info" title="提示">可观测数据延迟约 2 分钟。</UiAlert>
+          <UiAlert tone="warning" title="告警">CPU 使用率持续升高。</UiAlert>
+        </UiInline>
+        <UiInline :gap="16" align="center">
+          <UiSpinner />
+          <span class="muted">数据加载中…</span>
+        </UiInline>
+        <UiEmpty>
+          <UiButton variant="secondary">创建第一个资源</UiButton>
+        </UiEmpty>
+      </section>
+    </UiStack>
+  </UiContainer>
+
+  <UiModal v-model:open="showModal" title="创建实例">
+    <UiStack :gap="12">
+      <UiInput label="实例名称" placeholder="例如 api-gateway-02" />
+      <UiSelect label="实例类型" placeholder="请选择" :options="serviceOptions" />
+      <UiTextarea label="备注" placeholder="可选" />
+    </UiStack>
+    <template #footer>
+      <UiButton variant="secondary" @click="showModal = false">取消</UiButton>
+      <UiButton @click="showModal = false">提交</UiButton>
+    </template>
+  </UiModal>
 </template>
+
+<style scoped>
+.page-hero {
+  padding: 28px 32px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.page-hero h1 {
+  margin: 0 0 6px;
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.page-hero p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.page-section h2 {
+  margin: 0 0 12px;
+  font-size: var(--font-size-xl);
+}
+
+.page-section p {
+  margin: 6px 0 16px;
+  color: var(--color-text-muted);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+</style>
