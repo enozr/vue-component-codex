@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import {
   UiAlert,
   UiBadge,
@@ -56,6 +56,50 @@ const rows = [
   { name: 'api-gateway-01', status: '运行中', region: '华北-1', cpu: '42%' },
   { name: 'worker-03', status: '扩容中', region: '华东-2', cpu: '65%' },
 ]
+
+const advancedColumns = [
+  { key: 'name', title: '资源名称', sticky: 'left', width: 200 },
+  { key: 'status', title: '状态', width: 120 },
+  { key: 'region', title: '区域', width: 140 },
+  { key: 'owner', title: '负责人', width: 120 },
+  { key: 'cpu', title: 'CPU', width: 100, align: 'right', sticky: 'right' },
+]
+
+const advancedRows = [
+  { name: 'api-gateway-01', status: '运行中', region: '华北-1', owner: '陈琳', cpu: '42%' },
+  { name: 'worker-03', status: '扩容中', region: '华东-2', owner: '王浩', cpu: '65%' },
+  { name: 'billing-core', status: '运行中', region: '华南-1', owner: '刘雯', cpu: '38%' },
+  { name: 'metrics-hub', status: '维护中', region: '华北-2', owner: '赵伟', cpu: '12%' },
+]
+
+const selectedKeys = ref<string[]>([])
+const columnVisibility = ref<Record<string, boolean>>({
+  name: true,
+  status: true,
+  region: true,
+  owner: true,
+  cpu: true,
+})
+
+const visibleKeys = computed(() =>
+  Object.entries(columnVisibility.value)
+    .filter(([, visible]) => visible)
+    .map(([key]) => key),
+)
+
+const runBulkAction = (label: string) => {
+  if (!selectedKeys.value.length) return
+  const id = Math.random().toString(36).slice(2, 9)
+  toasts.value = [
+    ...toasts.value,
+    {
+      id,
+      title: '批量操作',
+      message: `已对 ${selectedKeys.value.length} 项执行${label}。`,
+      tone: 'info' as const,
+    },
+  ]
+}
 
 const serviceOptions = [
   { label: '网关服务', value: 'gateway' },
@@ -130,6 +174,62 @@ const serviceOptions = [
       <UiDivider />
 
       <section class="page-section">
+        <UiInline :gap="16" align="center" justify="space-between" wrap>
+          <div>
+            <h2>高级表格</h2>
+            <p>支持列显隐、批量操作与固定列。</p>
+          </div>
+          <UiInline :gap="10" wrap>
+            <UiButton
+              variant="secondary"
+              :disabled="!selectedKeys.length"
+              @click="runBulkAction('停止')"
+            >
+              批量停止
+            </UiButton>
+            <UiButton
+              variant="secondary"
+              :disabled="!selectedKeys.length"
+              @click="runBulkAction('迁移')"
+            >
+              批量迁移
+            </UiButton>
+          </UiInline>
+        </UiInline>
+        <UiInline class="table-controls" :gap="12" wrap>
+          <UiCheckbox
+            v-for="col in advancedColumns"
+            :key="col.key"
+            v-model="columnVisibility[col.key]"
+            :label="`显示${col.title}`"
+          />
+        </UiInline>
+        <UiTable
+          v-model:selectedKeys="selectedKeys"
+          :columns="advancedColumns"
+          :rows="advancedRows"
+          :visible-keys="visibleKeys"
+          selectable
+        >
+          <template #cell-status="{ row }">
+            <UiBadge
+              :tone="
+                row.status === '运行中'
+                  ? 'success'
+                  : row.status === '扩容中'
+                    ? 'warning'
+                    : 'info'
+              "
+            >
+              {{ row.status }}
+            </UiBadge>
+          </template>
+        </UiTable>
+      </section>
+
+      <UiDivider />
+
+      <section class="page-section">
         <h2>反馈与空状态</h2>
         <UiInline :gap="16" wrap>
           <UiAlert tone="info" title="提示">可观测数据延迟约 2 分钟。</UiAlert>
@@ -189,5 +289,12 @@ const serviceOptions = [
 
 .muted {
   color: var(--color-text-muted);
+}
+
+.table-controls {
+  margin: 12px 0 16px;
+  padding: 12px 16px;
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
 }
 </style>
