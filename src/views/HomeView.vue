@@ -8,6 +8,7 @@ import {
   UiContainer,
   UiDivider,
   UiEmpty,
+  UiFullscreenPanel,
   UiInline,
   UiInput,
   UiModal,
@@ -20,6 +21,7 @@ import {
   UiToastStack,
   UiUpload,
   UiAvatar,
+  UiDrawer,
 } from '@/components/ui'
 
 const name = ref('')
@@ -28,6 +30,8 @@ const agreed = ref(false)
 const isPublic = ref(true)
 const description = ref('')
 const showModal = ref(false)
+const showDrawer = ref(false)
+const showPanel = ref(false)
 
 const toasts = ref([
   { id: '1', title: '已连接', message: '控制台已连接到演示集群。', tone: 'success' as const },
@@ -243,6 +247,21 @@ const serviceOptions = [
           <UiButton variant="secondary">创建第一个资源</UiButton>
         </UiEmpty>
       </section>
+
+      <UiDivider />
+
+      <section class="page-section">
+        <UiInline :gap="16" align="center" justify="space-between" wrap>
+          <div>
+            <h2>抽屉与全屏面板</h2>
+            <p>适合编辑配置、批量变更或复杂设置场景。</p>
+          </div>
+          <UiInline :gap="10">
+            <UiButton variant="secondary" @click="showDrawer = true">打开抽屉</UiButton>
+            <UiButton @click="showPanel = true">打开全屏面板</UiButton>
+          </UiInline>
+        </UiInline>
+      </section>
     </UiStack>
   </UiContainer>
 
@@ -257,6 +276,32 @@ const serviceOptions = [
       <UiButton @click="showModal = false">提交</UiButton>
     </template>
   </UiModal>
+
+  <UiDrawer v-model:open="showDrawer" title="快速配置">
+    <UiStack :gap="12">
+      <UiInput label="负责人" placeholder="输入负责人姓名" />
+      <UiSelect label="所属区域" placeholder="请选择" :options="serviceOptions" />
+      <UiTextarea label="变更说明" placeholder="可选" />
+    </UiStack>
+    <template #footer>
+      <UiButton variant="secondary" @click="showDrawer = false">取消</UiButton>
+      <UiButton @click="showDrawer = false">保存</UiButton>
+    </template>
+  </UiDrawer>
+
+  <UiFullscreenPanel v-model:open="showPanel" title="资源批量变更">
+    <template #subtitle>
+      <p class="panel-subtitle">选择资源并批量应用策略或执行操作。</p>
+    </template>
+    <UiStack :gap="16">
+      <UiAlert tone="info" title="提示">批量变更将在低峰期执行。</UiAlert>
+      <UiTable :columns="advancedColumns" :rows="advancedRows" selectable />
+    </UiStack>
+    <template #footer>
+      <UiButton variant="secondary" @click="showPanel = false">返回</UiButton>
+      <UiButton @click="showPanel = false">确认执行</UiButton>
+    </template>
+  </UiFullscreenPanel>
 </template>
 
 <style scoped>
@@ -296,5 +341,11 @@ const serviceOptions = [
   padding: 12px 16px;
   background: var(--color-surface-alt);
   border-radius: var(--radius-md);
+}
+
+.panel-subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 </style>
