@@ -6,6 +6,7 @@ import {
   UiBanner,
   UiButton,
   UiCheckbox,
+  UiColumnConfigModal,
   UiContainer,
   UiDivider,
   UiEmpty,
@@ -81,7 +82,7 @@ const rows = [
   { name: 'worker-03', status: '扩容中', region: '华东-2', cpu: '65%' },
 ]
 
-const advancedColumns = [
+const baseAdvancedColumns = [
   { key: 'name', title: '资源名称', sticky: 'left', width: 200 },
   { key: 'status', title: '状态', width: 120 },
   { key: 'region', title: '区域', width: 140 },
@@ -97,19 +98,30 @@ const advancedRows = [
 ]
 
 const selectedKeys = ref<string[]>([])
-const columnVisibility = ref<Record<string, boolean>>({
-  name: true,
-  status: true,
-  region: true,
-  owner: true,
-  cpu: true,
-})
+const showColumnConfig = ref(false)
 
-const visibleKeys = computed(() =>
-  Object.entries(columnVisibility.value)
-    .filter(([, visible]) => visible)
-    .map(([key]) => key),
+const columnConfig = ref(
+  baseAdvancedColumns.map((col) => ({
+    key: col.key,
+    title: col.title,
+    visible: true,
+  })),
 )
+
+const advancedColumns = computed(() => {
+  const columnMap = new Map(baseAdvancedColumns.map((col) => [col.key, col]))
+  return columnConfig.value
+    .map((config) => {
+      const base = columnMap.get(config.key)
+      if (!base) return null
+      return {
+        ...base,
+        title: config.title,
+        visible: config.visible,
+      }
+    })
+    .filter((col): col is (typeof baseAdvancedColumns)[number] => Boolean(col))
+})
 
 const runBulkAction = (label: string) => {
   if (!selectedKeys.value.length) return
@@ -275,9 +287,10 @@ const serviceOptions = [
         <UiInline :gap="16" align="center" justify="space-between" wrap>
           <div>
             <h2>高级表格</h2>
-            <p>支持列显隐、批量操作与固定列。</p>
+            <p>支持列显隐、批量操作、固定列与拖拽排序。</p>
           </div>
           <UiInline :gap="10" wrap>
+            <UiButton variant="ghost" @click="showColumnConfig = true">列配置</UiButton>
             <UiButton
               variant="secondary"
               :disabled="!selectedKeys.length"
@@ -294,21 +307,7 @@ const serviceOptions = [
             </UiButton>
           </UiInline>
         </UiInline>
-        <UiInline class="table-controls" :gap="12" wrap>
-          <UiCheckbox
-            v-for="col in advancedColumns"
-            :key="col.key"
-            v-model="columnVisibility[col.key]"
-            :label="`显示${col.title}`"
-          />
-        </UiInline>
-        <UiTable
-          v-model:selectedKeys="selectedKeys"
-          :columns="advancedColumns"
-          :rows="advancedRows"
-          :visible-keys="visibleKeys"
-          selectable
-        >
+        <UiTable v-model:selectedKeys="selectedKeys" :columns="advancedColumns" :rows="advancedRows" selectable>
           <template #cell-status="{ row }">
             <UiBadge
               :tone="
@@ -419,6 +418,8 @@ const serviceOptions = [
     </template>
   </UiModal>
 
+  <UiColumnConfigModal v-model:open="showColumnConfig" v-model:columns="columnConfig" />
+
   <UiDrawer v-model:open="showDrawer" title="快速配置">
     <UiStack :gap="12">
       <UiInput label="负责人" placeholder="输入负责人姓名" />
@@ -481,13 +482,6 @@ const serviceOptions = [
 
 .muted {
   color: var(--color-text-muted);
-}
-
-.table-controls {
-  margin: 12px 0 16px;
-  padding: 12px 16px;
-  background: var(--color-surface-alt);
-  border-radius: var(--radius-md);
 }
 
 .panel-subtitle {
