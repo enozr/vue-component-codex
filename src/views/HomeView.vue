@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   UiAlert,
   UiBadge,
@@ -8,10 +8,12 @@ import {
   UiContainer,
   UiDivider,
   UiEmpty,
+  UiFilterChips,
   UiFullscreenPanel,
   UiInline,
   UiInput,
   UiModal,
+  UiQueryBuilder,
   UiSelect,
   UiSpinner,
   UiStack,
@@ -32,6 +34,13 @@ const description = ref('')
 const showModal = ref(false)
 const showDrawer = ref(false)
 const showPanel = ref(false)
+const panelSelectedKeys = ref<string[]>([])
+
+type QueryCondition = {
+  field: string
+  op: string
+  value: string
+}
 
 const toasts = ref([
   { id: '1', title: '已连接', message: '控制台已连接到演示集群。', tone: 'success' as const },
@@ -104,6 +113,72 @@ const runBulkAction = (label: string) => {
     },
   ]
 }
+
+const queryFields = [
+  { label: '服务名称', value: 'service', type: 'text' },
+  { label: '区域', value: 'region', type: 'select', options: [
+    { label: '华北-1', value: '华北-1' },
+    { label: '华东-2', value: '华东-2' },
+    { label: '华南-1', value: '华南-1' },
+  ] },
+  { label: '状态', value: 'status', type: 'select', options: [
+    { label: '运行中', value: '运行中' },
+    { label: '扩容中', value: '扩容中' },
+    { label: '维护中', value: '维护中' },
+  ] },
+  { label: '负责人', value: 'owner', type: 'text' },
+]
+
+const savedFilters = ref([
+  {
+    id: 'f-1',
+    label: '异常实例',
+    conditions: [
+      { field: 'status', op: '!=', value: '运行中' },
+    ],
+  },
+  {
+    id: 'f-2',
+    label: '华北-1',
+    conditions: [
+      { field: 'region', op: '=', value: '华北-1' },
+    ],
+  },
+])
+
+const activeFilterId = ref('f-1')
+
+const queryConditions = ref<QueryCondition[]>([
+  { field: 'status', op: '!=', value: '运行中' },
+])
+
+const applySavedFilter = (id: string) => {
+  const selected = savedFilters.value.find((item) => item.id === id)
+  if (selected) {
+    queryConditions.value = selected.conditions.map((condition) => ({ ...condition }))
+  }
+}
+
+const saveCurrentFilter = () => {
+  const id = `f-${Math.random().toString(36).slice(2, 7)}`
+  const label = `筛选-${savedFilters.value.length + 1}`
+  savedFilters.value = [
+    ...savedFilters.value,
+    { id, label, conditions: queryConditions.value.map((item) => ({ ...item })) },
+  ]
+  activeFilterId.value = id
+  addToast()
+}
+
+const clearFilter = () => {
+  queryConditions.value = [{ field: '', op: 'contains', value: '' }]
+  activeFilterId.value = ''
+}
+
+watch(activeFilterId, (value) => {
+  if (!value) return
+  applySavedFilter(value)
+})
 
 const serviceOptions = [
   { label: '网关服务', value: 'gateway' },
@@ -234,6 +309,25 @@ const serviceOptions = [
       <UiDivider />
 
       <section class="page-section">
+        <UiInline :gap="16" align="center" justify="space-between" wrap>
+          <div>
+            <h2>高级搜索</h2>
+            <p>支持保存筛选条件与可视化查询构建。</p>
+          </div>
+          <UiInline :gap="10">
+            <UiButton variant="secondary" @click="saveCurrentFilter">保存筛选</UiButton>
+            <UiButton variant="ghost" @click="clearFilter">清空</UiButton>
+          </UiInline>
+        </UiInline>
+        <UiStack :gap="12">
+          <UiFilterChips v-model="activeFilterId" :items="savedFilters" />
+          <UiQueryBuilder v-model="queryConditions" :fields="queryFields" />
+        </UiStack>
+      </section>
+
+      <UiDivider />
+
+      <section class="page-section">
         <h2>反馈与空状态</h2>
         <UiInline :gap="16" wrap>
           <UiAlert tone="info" title="提示">可观测数据延迟约 2 分钟。</UiAlert>
@@ -295,7 +389,12 @@ const serviceOptions = [
     </template>
     <UiStack :gap="16">
       <UiAlert tone="info" title="提示">批量变更将在低峰期执行。</UiAlert>
-      <UiTable :columns="advancedColumns" :rows="advancedRows" selectable />
+      <UiTable
+        v-model:selectedKeys="panelSelectedKeys"
+        :columns="advancedColumns"
+        :rows="advancedRows"
+        selectable
+      />
     </UiStack>
     <template #footer>
       <UiButton variant="secondary" @click="showPanel = false">返回</UiButton>
