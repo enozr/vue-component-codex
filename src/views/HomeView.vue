@@ -48,6 +48,12 @@ type NotificationPrefs = {
   frequency: string
 }
 
+type ColumnConfig = {
+  key: string
+  title: string
+  visible: boolean
+}
+
 type QueryCondition = {
   field: string
   op: string
@@ -100,13 +106,51 @@ const advancedRows = [
 const selectedKeys = ref<string[]>([])
 const showColumnConfig = ref(false)
 
-const columnConfig = ref(
-  baseAdvancedColumns.map((col) => ({
-    key: col.key,
-    title: col.title,
-    visible: true,
-  })),
-)
+const columnStorageKey = 'demo.columnConfig'
+const canUseStorage = typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
+const defaultColumnConfig: ColumnConfig[] = baseAdvancedColumns.map((col) => ({
+  key: col.key,
+  title: col.title,
+  visible: true,
+}))
+
+const loadColumnConfig = (): ColumnConfig[] => {
+  try {
+    if (!canUseStorage) return defaultColumnConfig.map((col) => ({ ...col }))
+    const raw = window.localStorage.getItem(columnStorageKey)
+    if (!raw) return defaultColumnConfig.map((col) => ({ ...col }))
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return defaultColumnConfig.map((col) => ({ ...col }))
+    const baseMap = new Map(defaultColumnConfig.map((col) => [col.key, col]))
+    const used = new Set<string>()
+    const normalized: ColumnConfig[] = []
+    parsed.forEach((item) => {
+      if (!item || typeof item !== 'object') return
+      const key = (item as ColumnConfig).key
+      if (typeof key !== 'string') return
+      if (used.has(key) || !baseMap.has(key)) return
+      const base = baseMap.get(key)
+      if (!base) return
+      normalized.push({
+        key,
+        title: base.title,
+        visible:
+          typeof (item as ColumnConfig).visible === 'boolean'
+            ? (item as ColumnConfig).visible
+            : base.visible,
+      })
+      used.add(key)
+    })
+    defaultColumnConfig.forEach((col) => {
+      if (!used.has(col.key)) normalized.push({ ...col })
+    })
+    return normalized
+  } catch {
+    return defaultColumnConfig.map((col) => ({ ...col }))
+  }
+}
+
+const columnConfig = ref<ColumnConfig[]>(loadColumnConfig())
 
 const advancedColumns = computed(() => {
   const columnMap = new Map(baseAdvancedColumns.map((col) => [col.key, col]))
@@ -122,6 +166,15 @@ const advancedColumns = computed(() => {
     })
     .filter((col): col is (typeof baseAdvancedColumns)[number] => Boolean(col))
 })
+
+watch(
+  columnConfig,
+  (value) => {
+    if (!canUseStorage) return
+    window.localStorage.setItem(columnStorageKey, JSON.stringify(value))
+  },
+  { deep: true },
+)
 
 const runBulkAction = (label: string) => {
   if (!selectedKeys.value.length) return
@@ -418,7 +471,12 @@ const serviceOptions = [
     </template>
   </UiModal>
 
-  <UiColumnConfigModal v-model:open="showColumnConfig" v-model:columns="columnConfig" />
+  <UiColumnConfigModal
+    v-model:open="showColumnConfig"
+    v-model:columns="columnConfig"
+    :default-columns="defaultColumnConfig"
+    show-reset
+  />
 
   <UiDrawer v-model:open="showDrawer" title="快速配置">
     <UiStack :gap="12">

@@ -14,15 +14,21 @@ const props = withDefaults(
     open: boolean
     columns: ColumnConfig[]
     title?: string
+    defaultColumns?: ColumnConfig[]
+    showReset?: boolean
+    resetText?: string
   }>(),
   {
     title: '列配置',
+    showReset: false,
+    resetText: '重置默认',
   },
 )
 
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
   (e: 'update:columns', value: ColumnConfig[]): void
+  (e: 'reset'): void
 }>()
 
 const openProxy = computed({
@@ -63,6 +69,17 @@ const apply = () => {
     localColumns.value.map((col) => ({ ...col })),
   )
   close()
+}
+
+const reset = () => {
+  const base = props.defaultColumns?.length ? props.defaultColumns : props.columns
+  const next = base.map((col) => ({ ...col }))
+  localColumns.value = next
+  emit('reset')
+  emit(
+    'update:columns',
+    next.map((col) => ({ ...col })),
+  )
 }
 
 const onDragStart = (index: number) => {
@@ -122,6 +139,9 @@ const toggleVisible = (index: number) => {
       </div>
     </div>
     <template #footer>
+      <UiButton v-if="showReset" class="ui-colcfg__reset" variant="ghost" @click="reset">
+        {{ resetText }}
+      </UiButton>
       <UiButton variant="secondary" @click="close">取消</UiButton>
       <UiButton @click="apply">应用</UiButton>
     </template>
@@ -177,5 +197,9 @@ const toggleVisible = (index: number) => {
   gap: 6px;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+.ui-colcfg__reset {
+  margin-right: auto;
 }
 </style>
